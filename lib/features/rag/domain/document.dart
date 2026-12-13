@@ -26,7 +26,9 @@ class DocumentChunk {
         documentId: json['documentId'],
         content: json['content'],
         index: json['index'],
-        metadata: json['metadata'] ?? {},
+        metadata: Map<String, dynamic>.from(
+          json['metadata'] as Map? ?? const <String, dynamic>{},
+        ),
       );
 }
 
@@ -67,6 +69,8 @@ class IngestedDocument {
         totalChunks: json['totalChunks'],
         sizeBytes: json['sizeBytes'],
         ingestedAt: DateTime.parse(json['ingestedAt']),
-        metadata: json['metadata'] ?? {},
+        metadata: Map<String, dynamic>.from(
+          json['metadata'] as Map? ?? const <String, dynamic>{},
+        ),
       );
 }
