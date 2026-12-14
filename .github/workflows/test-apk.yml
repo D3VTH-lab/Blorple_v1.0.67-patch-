@@ -6,8 +6,10 @@ name: Test APK (debug-signed)
 # No signing secrets are needed.
 #
 # Output:
-#   1. GitHub release "test-apk" with the APK attached (easy to open on a phone).
-#   2. Workflow artifact "blorple-test-apk".
+#   1. APK attached to the release tagged "test-apk-kb-fix" (easy on a phone).
+#      Requires Settings > Actions > General > Workflow permissions =
+#      "Read and write permissions", or this step is skipped.
+#   2. Workflow artifact "blorple-test-apk" (needs a signed-in browser).
 
 on:
   workflow_dispatch:
@@ -56,17 +58,17 @@ jobs:
           path: out/*
           if-no-files-found: error
 
-      - name: Attach APK to a release
+      - name: Attach APK to the release
         # Fork tokens can be read-only; the artifact above is the fallback.
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view test-apk >/dev/null 2>&1 ||
-            gh release create test-apk \
-              --title "Test APK" \
+          gh release view test-apk-kb-fix >/dev/null 2>&1 ||
+            gh release create test-apk-kb-fix \
+              --title "Test APK - Knowledge Base fix" \
               --notes "Debug-signed test build. Install it on a phone to test the change."
-          gh release upload test-apk \
+          gh release upload test-apk-kb-fix \
             out/blorple-kb-fix-arm64.apk \
             out/blorple-kb-fix-arm64.apk.sha256 \
             --clobber
