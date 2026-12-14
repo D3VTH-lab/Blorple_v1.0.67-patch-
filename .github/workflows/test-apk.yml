@@ -1,0 +1,72 @@
+name: Test APK (debug-signed)
+
+# Manual only. Builds ONE APK that you can download and install on a phone to
+# test a change. It uses the Android debug key, so it is for testing only: it
+# cannot upgrade the official app and the official app cannot upgrade it.
+# No signing secrets are needed.
+#
+# Output:
+#   1. GitHub release "test-apk" with the APK attached (easy to open on a phone).
+#   2. Workflow artifact "blorple-test-apk".
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          # Same SDK as CI, local development and the release workflow.
+          flutter-version: "3.41.9"
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build APK (arm64, debug key)
+        run: >
+          flutter build apk --release
+          --target-platform android-arm64
+          --android-skip-build-dependency-validation
+
+      - name: Rename and checksum
+        run: |
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk out/blorple-kb-fix-arm64.apk
+          cd out
+          sha256sum blorple-kb-fix-arm64.apk > blorple-kb-fix-arm64.apk.sha256
+          ls -lh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blorple-test-apk
+          path: out/*
+          if-no-files-found: error
+
+      - name: Attach APK to a release
+        # Fork tokens can be read-only; the artifact above is the fallback.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view test-apk >/dev/null 2>&1 ||
+            gh release create test-apk \
+              --title "Test APK" \
+              --notes "Debug-signed test build. Install it on a phone to test the change."
+          gh release upload test-apk \
+            out/blorple-kb-fix-arm64.apk \
+            out/blorple-kb-fix-arm64.apk.sha256 \
+            --clobber
